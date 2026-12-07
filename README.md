@@ -1,6 +1,6 @@
 # Pullback Feature Learning
 
-**Math 277 final:** [report, figures, and reproduction instructions](course-final/README.md).
+**Math 277 final:** [figures and reproduction instructions](course-final/README.md).
 
 NumPy code for comparing parameter gradient descent with damped representation pullback updates in a small residual network on synthetic two-moons data.
 

@@ -3,9 +3,7 @@
 This study compares gradient descent (GD), representation pullback (R-PB),
 and output pullback (O-PB) with a fixed readout on synthetic two-moons data.
 
-- [Final report](report.pdf)
-- [LaTeX source](report.tex) and five companion figures (the most recent saved
-  source; the final PDF includes later copy and layout edits).
+- Five figures from the course experiment are included in this directory.
 - [Experimental protocol](PROTOCOL.md) and [configuration](../configs/final.json).
 - [Supplementary figures](supplement/).
 
