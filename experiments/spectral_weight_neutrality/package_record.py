@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(r"C:\Users\liwei\Documents\ChatGPT\277")
 STAGE = ROOT / "tmp/astra6-universality-deepening-20261121"
-CODE = ROOT / "pullback-feature-learning/experiments/astra6_universality_deepening_20261121"
+CODE = Path(__file__).resolve().parent
 OLD = Path(r"C:\Users\liwei\Documents\Research\pullback-feature-learning\explorations")
 
 

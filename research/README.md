@@ -52,9 +52,9 @@ Each package contains assumptions, proof reviews, counterexamples, primary-liter
 | [endpoint-selection-deepening-20261121](archive/explorations/endpoint-selection-deepening-20261121/REPORT.md) | From a small witness to explicit static-weight neutrality conditions |
 | [endpoint-classification-audit-20261121](archive/explorations/endpoint-classification-audit-20261121/REPORT.md) | Algebraic classification and theorem-level novelty review |
 | [three-candidate-exploration-20261121](archive/explorations/three-candidate-exploration-20261121/REPORT.md) | Initial versions of the three retained theoretical candidates |
-| [astra6-universality-deepening-20261121](archive/explorations/astra6-universality-deepening-20261121/REPORT.md) | Strengthened nonanalytic spectral-neutrality result |
-| [astra6-blended-geometry-deepening-20261121](archive/explorations/astra6-blended-geometry-deepening-20261121/REPORT.md) | All-dimensional autonomous-loss endpoint theorem and exceptional initializations |
-| [astra6-global-convergence-deepening-20261121](archive/explorations/astra6-global-convergence-deepening-20261121/REPORT.md) | Boundary-complete convergence and endpoint selection |
+| [Spectral weight neutrality](archive/explorations/astra6-universality-deepening-20261121/REPORT.md) | Strengthened nonanalytic spectral-neutrality result |
+| [Finite-blend endpoint geometry](archive/explorations/astra6-blended-geometry-deepening-20261121/REPORT.md) | All-dimensional autonomous-loss endpoint theorem and exceptional initializations |
+| [Damped matrix-flow convergence](archive/explorations/astra6-global-convergence-deepening-20261121/REPORT.md) | Boundary-complete convergence and endpoint selection |
 
 ## What is in Git and what is in the release
 

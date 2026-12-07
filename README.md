@@ -1,4 +1,6 @@
-# Pullback Feature Learning
+# Pullback Feature Learning: Research Archive
+
+This branch preserves earlier experiments and research records. For the active course-final code, use [main](https://github.com/Argonriel/pullback-feature-learning/tree/main).
 
 **Math 277 final:** [figures and reproduction instructions](course-final/README.md).
 
