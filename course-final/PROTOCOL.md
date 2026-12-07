@@ -1,0 +1,18 @@
+# Final experiment protocol
+
+The course experiment compares GD, representation pullback (R-PB), and output pullback (O-PB).
+
+- Model: two residual blocks, hidden width 8, 80 trainable parameters, residual coefficient 1, and fixed readout `(1,1)/sqrt(2)`. The readout is never trained.
+- Initialization: independently sampled A entries with standard deviation `1/sqrt(2)` and B entries with standard deviation `0.1/sqrt(8)`; biases zero.
+- Data: independently sampled balanced noisy two-moons data, noise standard deviation 0.15; 256 training, 256 validation, and 2,000 test observations. New development and formal seeds are listed in `../configs/final.json`.
+- Optimization: full batch, float64, CPU. PyTorch automatic differentiation computes derivatives. GD uses reverse-mode scalar-loss differentiation without a full Jacobian; each pullback method computes its own Jacobian with batched reverse mode and uses a Cholesky solve. The loss is a mean; each Gram matrix is a sum, without normalization by the sample count.
+- Tuning: 12 candidate settings per method, evaluated at 2,000 updates on three development seeds, for 108 scheduled runs. Selection minimizes mean terminal validation loss, with deterministic tie breaking. A candidate must finish all three seeds with finite metrics. Failures are retained. Test data are excluded from this stage.
+- Formal evaluation: five new paired seeds with identical data and initialization across the three methods. Hyperparameters are frozen before final test evaluation. Runs are executed sequentially in a predetermined randomized order; each numerical library uses one thread.
+- Primary endpoint: 2,000 updates. Secondary endpoint: the last completed update at or before 5 seconds of cumulative required training computation. Each trajectory continues until both budgets have been reached. Settings are tuned for iterations; the time comparison is a cost diagnostic, not a comparison of independently time-tuned methods.
+- Training timing includes derivative evaluation, required Jacobian and Gram construction, Cholesky solve, and parameter update. Optional feature-movement measurements, evaluation, storage, probes, and spectra are excluded. The timing is core training time and is distinguished from total instrumented execution time.
+- Frozen-feature probes: steps 0, 100, 500, 1,000, 2,000 and the fixed-time endpoint. Training-only coordinate standardization; L2-regularized logistic regression with an unpenalized intercept; eight regularization choices from `1e-6` to `10`, selected on validation loss before test scoring.
+- Spectra: both representation and output Jacobians at steps 0, 100, 1,000 and 2,000. O-PB's spectral filter identity is evaluated in output space; its representation movement is predicted directly using the representation Jacobian times its parameter update.
+- Secondary movement comparison: for each seed, take 25%, 50%, 75%, and 100% of the smallest cumulative RMS feature movement reached by any method at 2,000 updates. Evaluate actual first-crossing states and preserve the preceding states' displacement brackets. Disclose overshoot; these are approximately matched movement states, not exact equal-displacement states or new optimizer iterates obtained by interpolation.
+- Summaries: mean and sample standard deviation across five seeds, with all per-seed observations and paired differences retained. Standard deviations are not confidence intervals. Feature-cloud illustrations use the preselected first formal seed.
+
+The configuration was specified before looking at formal test outcomes. No distribution-shift or width-ablation study is included. Historical results and configurations are preserved.

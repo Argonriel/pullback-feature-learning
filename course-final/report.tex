@@ -1,0 +1,842 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{microtype}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{enumitem}
+
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+\newtheorem{proposition}{Proposition}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\norm}[1]{\left\lVert#1\right\rVert}
+\newcommand{\inner}[2]{\left\langle#1,#2\right\rangle}
+\newcommand{\GD}{\mathrm{GD}}
+\newcommand{\PB}{\mathrm{PB}}
+
+\title{\textbf{Representation-Space Optimization for Feature Learning}\\
+\large Jacobian Geometry, Damped Pullback Updates, and a Comparison with Gradient Descent}
+\author{Jacob Cai \and Jiayi Liwei\and Helen Yuan
+}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Neural networks learn useful features from the data by adjusting their parameters during training. However, changes in different parameters can have different effects on the features learned by the network. This raises an interesting question: can we improve the training process by taking these differences into account? In this project, we investigate this question using a small residual neural network in a synthetic binary classification task. Our main purpose is to compare the ordinary descent of the gradient with two alternative optimization methods: representation-space pullback (R-PB) and output-space pullback (O-PB) that considers how changes in network parameters affect the learned representations. We first develop the mathematical foundation of this method and examine how it changes the representations during training. And then performed experiments to compare the three methods in terms of training loss, classification accuracy, feature quality, and computational time. By keeping the data set and the network architecture consistent across experiments, our objective is to understand whether considering changes in learned representations can make neural network training more effective. Our results show that both pullback methods accelerate early feature learning, while O-PB achieves the lowest final training loss and gradient descent (GD) achieves the best mean final test performance.
+\end{abstract}
+
+\section{Introduction}
+Neural networks learn by adjusting their weights and biases to reduce a loss function. However, changing these parameters also changes the features produced by the network. These features are important because they determine how easily a classifier can distinguish between different categories. Therefore, even when different optimization methods reduce the same loss function, they may produce different learned features during training.
+
+One important reason for this difference is that changes in network parameters do not always produce equally sized changes in the learned features. Some parameters may have a strong influence on the representations, while others may have a much smaller effect. The Jacobian matrix helps us understand this relationship by describing how changes in network parameters affect the features produced by the network. This motivates us to investigate whether considering these effects can lead to a more effective way of training neural networks.
+
+In this project, we study this question using a small residual neural network and a synthetic binary classification problem based on the two-moons dataset. We compare three optimization methods: ordinary gradient descent (GD) and representation-space pullback (R-PB) and output-space pullback (O-PB). All three methods use the same network architecture, dataset, classification objective, and initial parameters. The main difference is how they calculate the updates to the network parameters. While ordinary gradient descent follows the gradient of the loss function, pullback optimization also considers how parameter changes influence the learned features.
+
+Our main objective is to investigate whether considering changes in the learned representations can improve the training process. In particular, we want to understand whether pullback optimization can produce more useful features, improve classification performance, or reduce the number of iterations needed for training. We will also consider its computational cost, since a more complicated optimization method does not necessarily lead to better overall performance.
+
+We first introduce the neural network architecture, classification problem, and loss function. We then explain the mathematical relationship between network parameters and learned representations, followed by the derivation of the two pullback optimization methods. Finally, we compare both optimization methods through numerical experiments and analyze their results.
+
+
+\section{Model and Learning Objective}
+\label{sec:model}
+
+Our goal is to investigate how different optimization methods
+influence the features learned by a neural network. We use a
+small residual network and a binary classification task to
+study how changes in network parameters affect the learned
+representations.
+
+\subsection{Neural network architecture}
+
+Let $x\in\mathbb{R}^2$ be an input observation from the
+two-moons dataset. Since each observation has two coordinates,
+we initialize the representation as
+\begin{equation}
+    h_0(x)=x.
+\end{equation}
+
+We use a two-block residual network:
+\begin{equation}
+    h_{\ell+1}(x)
+    =
+    h_\ell(x)
+    +
+    B_\ell\tanh\left(A_\ell h_\ell(x)+b_\ell\right),
+    \qquad \ell=0,1.
+    \label{eq:resnet}
+\end{equation}
+
+Each block learns a modification of the current
+representation while preserving the previous one.
+
+We choose a hidden width of eight, with
+\begin{equation}
+    A_\ell\in\mathbb{R}^{8\times2},
+    \qquad
+    B_\ell\in\mathbb{R}^{2\times8},
+    \qquad
+    b_\ell\in\mathbb{R}^8.
+\end{equation}
+
+Thus, each block first maps the two-dimensional
+representation into a eight-dimensional hidden space,
+applies the nonlinear activation $\tanh$, and then maps
+the result back to two dimensions.
+
+We use $\tanh$ because it is smooth and differentiable,
+which is useful when studying how network parameters
+affect the learned representations.
+
+After two blocks, the final representation is
+\begin{equation}
+    z_i(\theta)=h_2(x_i;\theta)\in\mathbb{R}^2,
+\end{equation}
+where $\theta\in\mathbb{R}^{80}$ collects all network
+weights and biases.
+
+\subsection{Classification objective}
+\label{subsec:classification}
+
+We consider a binary classification problem with training
+data
+\begin{equation}
+    \mathcal{D}=\{(x_i,y_i)\}_{i=1}^n,
+    \qquad
+    x_i\in\mathbb{R}^2,\quad y_i\in\{-1,+1\}.
+\end{equation}
+
+To evaluate the learned representations, we introduce a
+fixed linear classifier with classification score
+\begin{equation}
+    s_i(\theta)=w^\top z_i(\theta),
+    \qquad
+    w=\frac{1}{\sqrt{2}}
+    \begin{pmatrix}1\\1\end{pmatrix}.
+\end{equation}
+
+Writing the learned representation as
+$z_i(\theta)=(z_{i,1}(\theta),z_{i,2}(\theta))^\top$,
+we obtain
+\begin{equation}
+    s_i(\theta)
+    =
+    \frac{z_{i,1}(\theta)+z_{i,2}(\theta)}{\sqrt{2}}.
+\end{equation}
+
+This choice allows both representation coordinates to
+contribute to the classification score while maintaining
+$\|w\|_2=1$. The predicted class is given by
+\begin{equation}
+    \widehat{y}_i=
+    \begin{cases}
+        +1, & s_i(\theta)\geq 0,\\
+        -1, & s_i(\theta)<0.
+    \end{cases}
+\end{equation}
+
+To measure classification performance during training,
+we use the logistic loss
+\begin{equation}
+    \ell(s_i,y_i)
+    =
+    \log\left(1+\exp(-y_i s_i)\right).
+\end{equation}
+
+The overall training objective is
+\begin{equation}
+    \boxed{
+    L(\theta)
+    =
+    \frac{1}{n}\sum_{i=1}^n
+    \log\left(
+    1+\exp\left(
+    -\frac{y_i\left(z_{i,1}(\theta)+z_{i,2}(\theta)\right)}
+    {\sqrt{2}}
+    \right)
+    \right).
+    }
+    \label{eq:loss}
+\end{equation}
+
+
+We therefore seek to solve
+\begin{equation}
+    \boxed{
+    \min_{\theta\in\mathbb{R}^{80}}L(\theta).
+    }
+\end{equation}
+
+
+By keeping the classifier fixed, we ensure that
+improvements in classification performance arise from
+changes in the learned representations, rather than
+adjustments to the classifier parameters. This allows
+us to focus on the effects of different optimization
+methods on feature learning.
+
+Although all three optimization methods aim to minimize
+the same loss function, they may update the network
+parameters in different directions. To understand
+how these updates influence the learned representations, we next investigate the mathematical relationship between changes in network parameters and changes in the representation space.
+
+\section{Jacobian Geometry and Optimization Methods}
+\label{sec:theory}
+
+Although different optimization methods minimize the same
+loss function, they may produce different changes in the
+learned representations. We investigate these differences
+through the relationship between parameter, representation,
+and output geometry.
+
+\subsection{Jacobian and pullback geometry}
+
+For fixed training inputs $X=(x_1,\ldots,x_n)$, we collect
+the learned representations into a single vector:
+\begin{equation}
+    Z_\theta=R_X(\theta)
+    :=
+    \begin{pmatrix}
+        z_1(\theta)\\
+        \vdots\\
+        z_n(\theta)
+    \end{pmatrix}
+    \in\mathbb{R}^{2n}.
+\end{equation}
+
+The representation map
+$R_X:\mathbb{R}^{80}\rightarrow\mathbb{R}^{2n}$
+describes how the learned representations depend on the
+network parameters. Its Jacobian is
+\begin{equation}
+    J_\theta=D R_X(\theta)
+    \in\mathbb{R}^{2n\times80}.
+    \label{eq:jacobian}
+\end{equation}
+
+For a small parameter perturbation $\delta\theta$,
+differentiability gives
+\begin{equation}
+    \delta Z
+    :=R_X(\theta+\delta\theta)-R_X(\theta)
+    =
+    J_\theta\delta\theta
+    +o(\|\delta\theta\|_2).
+    \label{eq:linearization}
+\end{equation}
+
+Consequently, the squared representation displacement
+satisfies
+\begin{equation}
+    \|\delta Z\|_2^2
+    \approx
+    \delta\theta^\top J_\theta^\top J_\theta
+    \delta\theta.
+    \label{eq:metric}
+\end{equation}
+
+This motivates the representation-pullback metric
+\begin{equation}
+    \boxed{G_R=J_\theta^\top J_\theta.}
+\end{equation}
+
+Recall that our fixed classifier is
+$w=(1,1)^\top/\sqrt{2}$. Collecting the classification
+scores gives
+\begin{equation}
+    f_\theta(X)=PZ_\theta\in\mathbb{R}^n,
+    \qquad
+    P=I_n\otimes w^\top.
+\end{equation}
+
+The output Jacobian and its corresponding pullback
+metric are
+\begin{equation}
+    J_f=PJ_\theta\in\mathbb{R}^{n\times80},
+    \qquad
+    \boxed{G_f=J_f^\top J_f.}
+    \label{eq:output-jacobian}
+\end{equation}
+
+While $G_R$ measures parameter changes through their
+effects on the entire representation, $G_f$ measures
+them through their effects on the classification scores.
+Both matrices are symmetric and positive semidefinite,
+but may be singular.
+
+
+\subsection{Gradient descent and pullback optimization}
+
+We express the logistic loss as a function of the
+classification scores:
+\begin{equation}
+    \mathcal{L}_f(f)
+    =
+    \frac{1}{n}\sum_{i=1}^n
+    \log(1+\exp(-y_i f_i)).
+\end{equation}
+
+Since $L(\theta)=\mathcal{L}_f(PZ_\theta)$, the output
+and representation gradients are
+\begin{equation}
+    g_f=\nabla_f\mathcal{L}_f(f_\theta(X)),
+    \qquad
+    g_R=P^\top g_f.
+\end{equation}
+
+In particular,
+\begin{equation}
+    (g_f)_i=-\frac{y_i}{n(1+\exp(y_i s_i))},
+    \qquad
+    (g_R)_i=(g_f)_i w,
+\end{equation}
+where $(g_R)_i\in\mathbb{R}^2$ denotes the gradient
+associated with observation $i$.
+
+By the chain rule,
+\begin{equation}
+    \boxed{
+    \nabla_\theta L(\theta)
+    =J_\theta^\top g_R
+    =J_f^\top g_f.
+    }
+    \label{eq:chain}
+\end{equation}
+
+\paragraph{Ordinary gradient descent (GD).}
+
+Ordinary GD updates the parameters according to
+\begin{equation}
+    \boxed{
+    \delta\theta_{\mathrm{GD}}
+    =-\eta\nabla_\theta L(\theta),
+    }
+    \label{eq:gd}
+\end{equation}
+where $\eta>0$ is the learning rate.
+
+The resulting first-order representation movement is
+\begin{equation}
+    \delta Z_{\mathrm{GD}}
+    \approx-\eta J_\theta J_\theta^\top g_R.
+    \label{eq:gdfeature}
+\end{equation}
+
+Thus, GD does not generally move the representations
+directly along $-g_R$, since the representation
+gradient is transformed by $J_\theta J_\theta^\top$.
+
+\paragraph{Damped pullback optimization.}
+
+To account for this geometry, we seek a parameter
+direction whose induced movement approximates the
+negative gradient in the chosen space.
+
+Let $(J_M,g_M)$ denote either $(J_\theta,g_R)$ or
+$(J_f,g_f)$. We consider the regularized least-squares
+problem
+\begin{equation}
+    u_M=
+    \underset{u\in\mathbb{R}^{80}}{\arg\min}
+    \left\{
+        \frac12\|J_Mu+g_M\|_2^2
+        +\frac{\lambda}{2}\|u\|_2^2
+    \right\},
+    \qquad \lambda>0.
+    \label{eq:least-squares}
+\end{equation}
+
+The first term measures how closely the induced
+movement matches the desired gradient direction,
+while the damping term controls the magnitude of
+the parameter direction.
+
+Setting the gradient with respect to $u$ equal to
+zero gives
+\begin{equation}
+    (J_M^\top J_M+\lambda I)u_M
+    =-J_M^\top g_M.
+    \label{eq:normaleq}
+\end{equation}
+
+Using Eq.~\eqref{eq:chain}, we obtain
+\begin{equation}
+    u_M=-(G_M+\lambda I)^{-1}
+    \nabla_\theta L(\theta),
+\end{equation}
+where $G_M=J_M^\top J_M$.
+
+Therefore, the representation-space and output-space
+pullback updates are
+\begin{align}
+    \boxed{
+    \delta\theta_{\mathrm{R\text{-}PB}}
+    =-\eta(G_R+\lambda I)^{-1}
+    \nabla_\theta L(\theta)
+    }
+    \label{eq:pb}\\
+    \boxed{
+    \delta\theta_{\mathrm{O\text{-}PB}}
+    =-\eta(G_f+\lambda I)^{-1}
+    \nabla_\theta L(\theta).
+    }
+    \label{eq:output-pb}
+\end{align}
+
+All three methods use the same loss gradient but different
+pullback metrics. In practice, the updates are computed
+by solving the corresponding linear systems rather than
+forming explicit matrix inverses.
+
+
+\subsection{Mathematical properties}
+
+\paragraph{Comparison of representation and output geometry.}
+
+Let $J_1$ and $J_2$ denote the Jacobians associated
+with the first and second representation coordinates,
+respectively. Since
+\[
+    s_i=\frac{z_{i,1}+z_{i,2}}{\sqrt{2}},
+\]
+we have
+\begin{equation}
+    J_f=\frac{J_1+J_2}{\sqrt{2}}.
+\end{equation}
+
+Therefore,
+\begin{align}
+    G_R&=J_1^\top J_1+J_2^\top J_2,\\
+    G_f&=\frac12(J_1+J_2)^\top(J_1+J_2).
+\end{align}
+
+Subtracting these matrices yields
+\begin{equation}
+    \boxed{
+    G_R-G_f
+    =\frac12(J_1-J_2)^\top(J_1-J_2)
+    \succeq0.
+    }
+    \label{eq:metric-difference}
+\end{equation}
+
+This difference arises because some representation
+movements do not affect the classification scores.
+For example, a displacement
+$\delta z_i=(a,-a)^\top$ satisfies
+\begin{equation}
+    \|\delta z_i\|_2^2=2a^2,
+    \qquad
+    w^\top\delta z_i=0.
+\end{equation}
+
+R-PB accounts for such movements, whereas O-PB does
+not penalize them through its output-space metric.
+This distinction motivates our experimental comparison.
+
+\paragraph{Local descent property.}
+
+\begin{proposition}[Descent direction]
+For $\lambda>0$, both pullback directions satisfy
+\begin{equation}
+    \nabla_\theta L(\theta)^\top u_M\leq0,
+\end{equation}
+with strict inequality whenever
+$\nabla_\theta L(\theta)\neq0$.
+\end{proposition}
+
+\begin{proof}
+Let $a=\nabla_\theta L(\theta)$ and
+$H_M=G_M+\lambda I$. Since $G_M\succeq0$
+and $\lambda>0$, we have $H_M\succ0$. Therefore,
+\begin{equation}
+    a^\top u_M=-a^\top H_M^{-1}a\leq0.
+\end{equation}
+The inequality is strict whenever $a\neq0$.
+\end{proof}
+
+Consequently, a sufficiently small positive step along
+either pullback direction decreases the training loss
+at a nonstationary point. This local result does not
+guarantee faster convergence or better generalization.
+
+
+\subsection{Spectral analysis and tangent kernels}
+
+The representation tangent kernel and the empirical
+neural tangent kernel are defined as
+\begin{equation}
+    K_R=J_\theta J_\theta^\top,
+    \qquad
+    K_f=J_fJ_f^\top=PK_RP^\top.
+    \label{eq:ntk}
+\end{equation}
+
+The first-order GD dynamics in representation and
+output space are
+\begin{align}
+    \delta Z_{\mathrm{GD}}&\approx-\eta K_Rg_R,\\
+    \delta f_{\mathrm{GD}}&\approx-\eta K_fg_f.
+\end{align}
+
+In contrast, the corresponding pullback dynamics are
+\begin{align}
+    \delta Z_{\mathrm{R\text{-}PB}}
+    &\approx-\eta K_R(K_R+\lambda I)^{-1}g_R,
+    \label{eq:pbfeature}\\
+    \delta f_{\mathrm{O\text{-}PB}}
+    &\approx-\eta K_f(K_f+\lambda I)^{-1}g_f.
+    \label{eq:output-pb-motion}
+\end{align}
+
+To understand these differences, let
+$J_M=U\Sigma V^\top$ be the singular value decomposition
+of either the representation or output Jacobian, with
+nonzero singular values $\sigma_1,\ldots,\sigma_r$
+and corresponding left singular vectors $q_i$.
+
+Writing $Y_M=Z_\theta$ or $f_\theta(X)$ accordingly,
+the induced dynamics are
+\begin{align}
+    \delta Y_{M,\mathrm{GD}}
+    &\approx-\eta\sum_{i=1}^r
+    \sigma_i^2\langle q_i,g_M\rangle q_i,\\
+    \delta Y_{M,\mathrm{PB}}
+    &\approx-\eta\sum_{i=1}^r
+    \frac{\sigma_i^2}{\sigma_i^2+\lambda}
+    \langle q_i,g_M\rangle q_i.
+\end{align}
+
+Hence, the two spectral factors are
+\begin{equation}
+    \boxed{
+    \mathrm{GD}:\ \sigma_i^2,
+    \qquad
+    \mathrm{PB}:\ \frac{\sigma_i^2}{\sigma_i^2+\lambda}.
+    }
+\end{equation}
+
+Pullback optimization reduces the relative imbalance
+between accessible directions associated with different
+singular values. As $\lambda\downarrow0$, the pullback
+operator approaches the orthogonal projector onto
+$\operatorname{range}(J_M)$.
+
+These results describe local dynamics rather than the
+entire training trajectory, since the Jacobians and
+gradients change during training.
+
+Our numerical experiments investigate whether these
+differences in optimization geometry lead to improvements
+in training efficiency, classification accuracy, learned
+representations, and computational cost.
+
+\section{Experimental Methodology}
+\label{sec:method}
+
+\subsection{Experimental setup}
+
+We use the noisy two-moons dataset with 0.15 noise standard
+deviation, 256 training
+samples, 256 validation samples, and 2,000 test samples.
+The network architecture, fixed classifier, and logistic
+loss are defined in Section~\ref{sec:model}.
+
+We compare three full-batch optimization methods:
+\begin{itemize}
+    \item Ordinary gradient descent (GD);
+    \item Representation-space pullback (R-PB);
+    \item Output-space pullback (O-PB).
+\end{itemize}
+
+For each random seed, entries of $A_\ell$ and $B_\ell$ are independently initialized from zero-mean Gaussians with standard deviations $1/\sqrt{2}$ and $0.1/\sqrt{8}$, respectively; biases are zero. We report means and sample standard deviations.
+
+This controlled setting allows us to investigate the
+effects of different optimization geometries while
+keeping the learning problem unchanged.
+
+
+\subsection{Implementation and numerical verification}
+
+The representation and output Jacobians are computed
+using automatic differentiation. With $n=256$ training
+samples and 80 trainable parameters, their dimensions are
+\begin{equation}
+    J_\theta\in\mathbb{R}^{512\times80},
+    \qquad
+    J_f\in\mathbb{R}^{256\times80}.
+\end{equation}
+
+Both pullback metrics therefore satisfy
+\begin{equation}
+    G_R,G_f\in\mathbb{R}^{80\times80}.
+\end{equation}
+
+The pullback updates are computed by solving the
+corresponding damped linear systems rather than
+explicitly calculating matrix inverses.
+
+To verify the Jacobian implementation, we compare
+the actual representation displacement with its
+first-order approximation. For a unit-norm parameter
+direction $v$, we calculate
+\begin{equation}
+    e(\varepsilon)
+    =
+    \frac{
+        \|R_X(\theta+\varepsilon v)
+        -R_X(\theta)-\varepsilon J_\theta v\|_2
+    }{
+        \varepsilon\max\{1,\|J_\theta v\|_2\}
+    }.
+    \label{eq:fdcheck}
+\end{equation}
+
+The approximation error should decrease as
+$\varepsilon$ decreases, before numerical precision
+becomes limiting. We also verify the output Jacobian
+and compare the actual representation movements of
+all three optimizers with their first-order predictions.
+
+
+\subsection{Hyperparameter selection and computational cost}
+
+The learning rate $\eta$ is tuned separately for
+each optimization method, with $\lambda$ additionally tuned for R-PB and O-PB. We evaluate 12 candidate settings per method on the three dseeds and select the setting with the smallest mean validation loss after 2,000 updates.
+
+These hyperparameters are fixed across five new paired evaluation seeds and reused for our comparison across time. All evaluation checkpoints are fixed in advance. All timing experiments use the same hardware with float 64 precision and one thread.
+
+
+\subsection{Evaluation metrics}
+
+We evaluate the optimization methods from three
+perspectives.
+
+\paragraph{Optimization and classification performance.}
+
+We compare training loss, test loss, and test accuracy after 2,000 updates. We also compare these metrics using a five second core training budget. Training loss and test accuracy are plotted against optimizer update and core training time.
+
+\paragraph{Representation quality.}
+
+To evaluate the learned representations independently
+of the fixed classifier, we freeze the representation
+network and train a regularized linear probe on the
+resulting features.
+
+Feature normalization and probe training use only
+training data, while probe regularization is selected
+using validation data. We compare the test performance
+of probes fitted to the initial representations and
+the representations learned by each optimization method.
+
+We additionally visualize the two-dimensional
+representations at selected training checkpoints.
+
+\paragraph{Jacobian geometry and learning dynamics.}
+
+We examine the singular values of $J_\theta$ and
+$J_f$ at initialization and selected training
+checkpoints. We also compare the observed feature
+movements with the first-order and spectral predictions
+developed in Section~\ref{sec:theory}.
+
+These diagnostics help us investigate whether
+differences in Jacobian geometry explain the observed
+optimization behavior.
+
+
+\section{Empirical Results}
+\label{sec:results}
+
+
+\subsection{Optimization performance}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{01_iterations.pdf}
+    \caption{Training loss and test accuracy versus optimizer updates for GD, R-PB, and O-PB across five paired seeds. Thin loss curves show individual seeds, and thick curves show their means. Shaded accuracy bands indicate one sample standard deviation.}
+    \label{fig:iterations}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{02_core_time.pdf}
+    \caption{Training loss and test accuracy versus cumulative CPU training time. Timings include the required gradient and Jacobian computations, linear solves, and parameter updates, while excluding optional diagnostics.}
+    \label{fig:runtime}
+\end{figure}
+
+O-PB achieves the lowest mean training loss at both 2,000 updates and five seconds of core training time. Both pullback methods increase test accuracy more rapidly early in training.
+
+
+\subsection{Classification and representation quality}
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \setlength{\tabcolsep}{5pt}
+    \caption{Performance after 2,000 full-batch updates. Metrics are reported as mean $\pm$ sample standard deviation across five paired seeds. Loss and accuracy use the fixed classifier unless explicitly marked as linear-probe results. Accuracies are reported in percent.}
+    \label{tab:results}
+    \begin{tabular}{lccc}
+        \toprule
+        Metric & GD & R-PB & O-PB \\
+        \midrule
+        Training loss
+        & $0.0140 \pm 0.0150$
+        & $0.0171 \pm 0.0011$
+        & $0.0042 \pm 0.0002$ \\
+
+        Test loss
+        & $0.0402 \pm 0.0110$
+        & $0.0754 \pm 0.0334$
+        & $0.0732 \pm 0.0347$ \\
+
+        Test accuracy (\%)
+        & $98.57 \pm 0.42$
+        & $97.92 \pm 1.33$
+        & $98.34 \pm 0.76$ \\
+
+        Linear-probe test accuracy (\%)
+        & $98.59 \pm 0.44$
+        & $97.94 \pm 1.33$
+        & $98.35 \pm 0.74$ \\
+
+        Linear-probe test loss
+        & $0.0400 \pm 0.0103$
+        & $0.0794 \pm 0.0390$
+        & $0.0804 \pm 0.0311$ \\
+
+        Core training time (s)
+        & $1.493 \pm 0.079$
+        & $2.976 \pm 0.081$
+        & $2.749 \pm 0.104$ \\
+
+        \midrule
+        Selected $\eta$ & $0.125$ & $8$ & $32$ \\
+        Selected $\lambda$ & --- & $0.01$ & $1$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+At 2,000 updates, O-PB achieves the lowest mean training loss, while GD achieves the lowest mean test loss and highest mean test accuracy. Linear probes give nearly the same test accuracy as the fixed classifier for all three methods.
+
+\subsection{Representation and spectral dynamics}
+
+After 100 updates, both pullback methods achieved a mean linear-probe test accuracy of $98.71\%$, compared with $88.47\%$ for GD. GD reached $98.37\%$ by 500 updates, indicating that the pullback advantage was most pronounced early in training.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{03_linear_probes.pdf}
+    \caption{Validation-selected linear-probe performance across five paired seeds. Thin loss curves show individual seeds, thick curves show means, and accuracy bands indicate one sample standard deviation.}
+    \label{fig:probes}
+\end{figure}
+
+In figure~\ref{fig:features}, by 2,000 updates, all three methods substantially separate the classes. At this endpoint, both pullback methods also show larger mean singular values than GD across the middle portion of both Jacobian spectra (Figure~\ref{fig:spectra}).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{04_feature_clouds.pdf}
+    \caption{Training representations for the first preselected seed at initialization, 100 updates, and 2,000 updates. Columns show GD, R-PB, and O-PB. Axes are shared within each row; dashed lines indicate $z_1+z_2=0$.}
+    \label{fig:features}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{05_jacobian_spectra.pdf}
+    \caption{Singular values of $J_\theta$ (top) and $J_f$ (bottom) at initialization and after 100, 1,000, and 2,000 updates. Thin curves show individual seeds and thick curves show means. Values below $10^{-14}$ are outside the plotted range.}
+    \label{fig:spectra}
+\end{figure}
+
+
+\section{Discussion and Limitations}
+\label{sec:discussion}
+
+The three optimization methods use different
+geometries to update the same network parameters.
+While GD uses Euclidean parameter geometry, R-PB
+accounts for the entire learned representation and
+O-PB accounts only for the classification outputs.
+
+In particular, the relationship
+\begin{equation}
+    G_R-G_f
+    =
+    \frac12(J_1-J_2)^\top(J_1-J_2)
+    \succeq0
+\end{equation}
+shows that representation-space pullback accounts
+for additional feature movements that are not
+observed by the classifier.
+
+Whether this additional geometric information
+improves representation quality or introduces
+unnecessary constraints is an empirical question.
+
+Several limitations should be considered. First,
+our network and synthetic dataset are relatively
+small, so the results may not generalize to larger
+neural networks or more complex learning tasks.
+
+Second, although both representation coordinates
+contribute to classification, the fixed classifier
+observes only their projection onto a single
+direction. Linear-probe evaluation therefore
+provides an additional measure of feature quality.
+
+Third, pullback optimization introduces additional
+computational costs. Its practical usefulness depends
+on whether its optimization benefits compensate
+for these costs.
+
+Finally, our mathematical analysis describes local
+learning dynamics. Since the Jacobians evolve during
+training, these results do not guarantee improved
+global convergence or generalization.
+
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+We have developed a framework for comparing ordinary
+gradient descent, representation-space pullback
+optimization, and output-space pullback optimization
+in a small residual neural network.
+
+The Jacobian matrices characterize the relationship
+between parameter changes, learned representations,
+and classification outputs. Using regularized
+least squares, we derive two pullback optimization
+methods and establish their local descent properties.
+
+Our spectral analysis shows how different
+optimization geometries assign different weights
+to accessible learning directions.
+
+The remaining question is whether these mathematical
+differences lead to improvements in optimization
+efficiency, classification performance, or
+representation quality. The final conclusions will
+be based on the numerical experiments, taking both
+learning performance and computational cost into
+account.
+
+\begin{thebibliography}{9}
+\bibitem{martens2020}
+J. Martens. New Insights and Perspectives on the Natural Gradient Method.
+\emph{Journal of Machine Learning Research}, 21(146):1--76, 2020.
+
+\bibitem{arbel2020}
+M. Arbel, A. Gretton, W. Li, and G. Mont\'ufar.
+Kernelized Wasserstein Natural Gradient.
+\emph{International Conference on Learning Representations}, 2020.
+
+\bibitem{chen2023}
+Y. Chen, W. Huang, K. Zhou, Y. Bian, B. Han, and J. Cheng.
+Understanding and Improving Feature Learning for Out-of-Distribution Generalization.
+\emph{Advances in Neural Information Processing Systems}, 2023.
+\end{thebibliography}
+
+\end{document}

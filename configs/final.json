@@ -1,0 +1,337 @@
+{
+  "version": "math277-final-v1",
+  "steps": 2000,
+  "time_budget_seconds": 5,
+  "threads": 1,
+  "noise": 0.15,
+  "train_size": 256,
+  "validation_size": 256,
+  "test_size": 2000,
+  "warmup_steps": 10,
+  "log_every": 20,
+  "checkpoints": [
+    0,
+    100,
+    500,
+    1000,
+    2000
+  ],
+  "spectral_steps": [
+    0,
+    100,
+    1000,
+    2000
+  ],
+  "movement_fractions": [
+    0.25,
+    0.5,
+    0.75,
+    1
+  ],
+  "development_seeds": [
+    {
+      "id": "dev1",
+      "train_seed": 41701,
+      "validation_seed": 41702,
+      "initialization_seed": 2023
+    },
+    {
+      "id": "dev2",
+      "train_seed": 41801,
+      "validation_seed": 41802,
+      "initialization_seed": 2024
+    },
+    {
+      "id": "dev3",
+      "train_seed": 41901,
+      "validation_seed": 41902,
+      "initialization_seed": 2025
+    }
+  ],
+  "formal_seeds": [
+    {
+      "id": "formal1",
+      "train_seed": 52701,
+      "validation_seed": 52702,
+      "test_seed": 52703,
+      "initialization_seed": 2123
+    },
+    {
+      "id": "formal2",
+      "train_seed": 52801,
+      "validation_seed": 52802,
+      "test_seed": 52803,
+      "initialization_seed": 2124
+    },
+    {
+      "id": "formal3",
+      "train_seed": 52901,
+      "validation_seed": 52902,
+      "test_seed": 52903,
+      "initialization_seed": 2125
+    },
+    {
+      "id": "formal4",
+      "train_seed": 53001,
+      "validation_seed": 53002,
+      "test_seed": 53003,
+      "initialization_seed": 2126
+    },
+    {
+      "id": "formal5",
+      "train_seed": 53101,
+      "validation_seed": 53102,
+      "test_seed": 53103,
+      "initialization_seed": 2127
+    }
+  ],
+  "candidates": [
+    {
+      "method": "gd",
+      "candidate_id": "gd_00",
+      "learning_rate": 0.015625,
+      "damping": 0
+    },
+    {
+      "method": "gd",
+      "candidate_id": "gd_01",
+      "learning_rate": 0.03125,
+      "damping": 0
+    },
+    {
+      "method": "gd",
+      "candidate_id": "gd_02",
+      "learning_rate": 0.0625,
+      "damping": 0
+    },
+    {
+      "method": "gd",
+      "candidate_id": "gd_03",
+      "learning_rate": 0.125,
+      "damping": 0
+    },
+    {
+      "method": "gd",
+      "candidate_id": "gd_04",
+      "learning_rate": 0.25,
+      "damping": 0
+    },
+    {
+      "method": "gd",
+      "candidate_id": "gd_05",
+      "learning_rate": 0.5,
+      "damping": 0
+    },
+    {
+      "method": "gd",
+      "candidate_id": "gd_06",
+      "learning_rate": 1,
+      "damping": 0
+    },
+    {
+      "method": "gd",
+      "candidate_id": "gd_07",
+      "learning_rate": 2,
+      "damping": 0
+    },
+    {
+      "method": "gd",
+      "candidate_id": "gd_08",
+      "learning_rate": 4,
+      "damping": 0
+    },
+    {
+      "method": "gd",
+      "candidate_id": "gd_09",
+      "learning_rate": 8,
+      "damping": 0
+    },
+    {
+      "method": "gd",
+      "candidate_id": "gd_10",
+      "learning_rate": 16,
+      "damping": 0
+    },
+    {
+      "method": "gd",
+      "candidate_id": "gd_11",
+      "learning_rate": 32,
+      "damping": 0
+    },
+    {
+      "method": "rpb",
+      "candidate_id": "rpb_eta2_lambda0.01",
+      "learning_rate": 2,
+      "damping": 0.01
+    },
+    {
+      "method": "rpb",
+      "candidate_id": "rpb_eta2_lambda0.1",
+      "learning_rate": 2,
+      "damping": 0.1
+    },
+    {
+      "method": "rpb",
+      "candidate_id": "rpb_eta2_lambda1",
+      "learning_rate": 2,
+      "damping": 1
+    },
+    {
+      "method": "rpb",
+      "candidate_id": "rpb_eta8_lambda0.01",
+      "learning_rate": 8,
+      "damping": 0.01
+    },
+    {
+      "method": "rpb",
+      "candidate_id": "rpb_eta8_lambda0.1",
+      "learning_rate": 8,
+      "damping": 0.1
+    },
+    {
+      "method": "rpb",
+      "candidate_id": "rpb_eta8_lambda1",
+      "learning_rate": 8,
+      "damping": 1
+    },
+    {
+      "method": "rpb",
+      "candidate_id": "rpb_eta32_lambda0.01",
+      "learning_rate": 32,
+      "damping": 0.01
+    },
+    {
+      "method": "rpb",
+      "candidate_id": "rpb_eta32_lambda0.1",
+      "learning_rate": 32,
+      "damping": 0.1
+    },
+    {
+      "method": "rpb",
+      "candidate_id": "rpb_eta32_lambda1",
+      "learning_rate": 32,
+      "damping": 1
+    },
+    {
+      "method": "rpb",
+      "candidate_id": "rpb_eta128_lambda0.01",
+      "learning_rate": 128,
+      "damping": 0.01
+    },
+    {
+      "method": "rpb",
+      "candidate_id": "rpb_eta128_lambda0.1",
+      "learning_rate": 128,
+      "damping": 0.1
+    },
+    {
+      "method": "rpb",
+      "candidate_id": "rpb_eta128_lambda1",
+      "learning_rate": 128,
+      "damping": 1
+    },
+    {
+      "method": "opb",
+      "candidate_id": "opb_eta2_lambda0.01",
+      "learning_rate": 2,
+      "damping": 0.01
+    },
+    {
+      "method": "opb",
+      "candidate_id": "opb_eta2_lambda0.1",
+      "learning_rate": 2,
+      "damping": 0.1
+    },
+    {
+      "method": "opb",
+      "candidate_id": "opb_eta2_lambda1",
+      "learning_rate": 2,
+      "damping": 1
+    },
+    {
+      "method": "opb",
+      "candidate_id": "opb_eta8_lambda0.01",
+      "learning_rate": 8,
+      "damping": 0.01
+    },
+    {
+      "method": "opb",
+      "candidate_id": "opb_eta8_lambda0.1",
+      "learning_rate": 8,
+      "damping": 0.1
+    },
+    {
+      "method": "opb",
+      "candidate_id": "opb_eta8_lambda1",
+      "learning_rate": 8,
+      "damping": 1
+    },
+    {
+      "method": "opb",
+      "candidate_id": "opb_eta32_lambda0.01",
+      "learning_rate": 32,
+      "damping": 0.01
+    },
+    {
+      "method": "opb",
+      "candidate_id": "opb_eta32_lambda0.1",
+      "learning_rate": 32,
+      "damping": 0.1
+    },
+    {
+      "method": "opb",
+      "candidate_id": "opb_eta32_lambda1",
+      "learning_rate": 32,
+      "damping": 1
+    },
+    {
+      "method": "opb",
+      "candidate_id": "opb_eta128_lambda0.01",
+      "learning_rate": 128,
+      "damping": 0.01
+    },
+    {
+      "method": "opb",
+      "candidate_id": "opb_eta128_lambda0.1",
+      "learning_rate": 128,
+      "damping": 0.1
+    },
+    {
+      "method": "opb",
+      "candidate_id": "opb_eta128_lambda1",
+      "learning_rate": 128,
+      "damping": 1
+    }
+  ],
+  "probe_alphas": [
+    0.000001,
+    0.00001,
+    0.0001,
+    0.001,
+    0.01,
+    0.1,
+    1,
+    10
+  ],
+  "probe_solver": {
+    "max_iterations": 100,
+    "gradient_tolerance": 1e-9,
+    "armijo": 0.0001,
+    "max_backtracking": 40,
+    "scale_floor": 1e-12
+  },
+  "schedule_seed": 21071130,
+  "model": {
+    "blocks": 2,
+    "width": 8,
+    "parameters": 80,
+    "residual_scale": 1,
+    "readout": [
+      0.7071067811865475,
+      0.7071067811865475
+    ]
+  },
+  "selection": "minimum mean terminal development validation loss; require all three seeds finite; tie mean accuracy descending then candidate_id",
+  "timing_scope": "Sequential CPU float64 one thread; direction and parameter update only; diagnostics, probes and storage excluded. Hyperparameters selected for 2000 updates, not separately optimized for time.",
+  "movement_scope": "Fractions of minimum terminal-2000 cumulative RMS feature movement among methods per paired seed; use actual consecutive checkpoints and disclose overshoot."
+}
