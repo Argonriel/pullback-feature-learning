@@ -39,17 +39,17 @@ def fit_probe(train_features, train_labels, alpha, solverconfig):
     started = perf_counter()
     features = np.asarray(train_features, dtype=np.float64)
     labels = np.asarray(train_labels, dtype=np.float64)
-    if (features.ndim != 2 or features.shape[1] != 2 or len(features) == 0
+    if (features.ndim != 2 or features.shape[1] < 1 or len(features) == 0
             or labels.shape != (len(features),) or not np.isfinite(features).all()
             or set(np.unique(labels)) != {-1.0, 1.0} or not np.isfinite(alpha) or alpha <= 0):
-        raise ValueError("A probe needs finite two-dimensional features, both binary classes, and positive alpha.")
+        raise ValueError("A probe needs finite feature vectors, both binary classes, and positive alpha.")
     with np.errstate(over="raise", invalid="raise", divide="raise", under="ignore"):
         mean = features.mean(axis=0)
         scale = np.maximum(features.std(axis=0, ddof=0), solverconfig["scale_floor"])
         design = np.column_stack(((features - mean) / scale, np.ones(len(features))))
     if not np.isfinite(design).all() or not np.isfinite(scale).all():
         raise ValueError("Nonfinite standardized training features.")
-    beta = np.zeros(3, dtype=np.float64)
+    beta = np.zeros(features.shape[1] + 1, dtype=np.float64)
     iterations = 0
     reason = None
     gradient_norm = objective = None
@@ -87,8 +87,8 @@ def fit_probe(train_features, train_labels, alpha, solverconfig):
     completed = reason is None and gradient_norm is not None and gradient_norm <= solverconfig["gradient_tolerance"]
     return {"status": "completed" if completed else "failed", "reason": reason,
             "alpha": float(alpha), "mean": mean.tolist(), "scale": scale.tolist(),
-            "coef": beta[:2].tolist(), "intercept": float(beta[2]),
-            "coefficient_norm": float(np.linalg.norm(beta[:2])),
+            "coef": beta[:-1].tolist(), "intercept": float(beta[-1]),
+            "coefficient_norm": float(np.linalg.norm(beta[:-1])),
             "objective": objective if objective is not None and np.isfinite(objective) else None,
             "gradient_infinity_norm": gradient_norm if gradient_norm is not None and np.isfinite(gradient_norm) else None,
             "iterations": iterations, "fit_seconds": perf_counter() - started,
@@ -98,10 +98,10 @@ def fit_probe(train_features, train_labels, alpha, solverconfig):
 def evaluate_probe(model, features, labels):
     features = np.asarray(features, dtype=np.float64)
     labels = np.asarray(labels, dtype=np.float64)
-    if (features.ndim != 2 or features.shape[1] != 2 or not len(features)
+    if (features.ndim != 2 or features.shape[1] != len(model["coef"]) or not len(features)
             or labels.shape != (len(features),) or not np.isfinite(features).all()
             or not set(np.unique(labels)).issubset({-1.0, 1.0})):
-        raise ValueError("Probe evaluation requires finite two-dimensional features and matching binary labels.")
+        raise ValueError("Probe evaluation requires finite features of the fitted dimension and matching binary labels.")
     standardized = (features - np.array(model["mean"])) / np.array(model["scale"])
     scores = standardized @ np.array(model["coef"]) + model["intercept"]
     loss = float(np.logaddexp(0.0, -labels * scores).mean())
