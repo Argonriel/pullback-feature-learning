@@ -1,0 +1,24 @@
+{
+  "version": "math277-extensions-v1",
+  "base_config": "final.json",
+  "description": "Follow-up experiments: width and representation-dimension sweep, Jacobian spectra during training, representation quality beyond accuracy, and computational cost. Data seeds, development/formal seeds, the candidate grid, probe settings and the selection rule are inherited from base_config.",
+  "architectures": [
+    {"id": "m4_d2", "width": 4, "rep_dim": 2},
+    {"id": "m8_d2", "width": 8, "rep_dim": 2},
+    {"id": "m16_d2", "width": 16, "rep_dim": 2},
+    {"id": "m32_d2", "width": 32, "rep_dim": 2},
+    {"id": "m64_d2", "width": 64, "rep_dim": 2},
+    {"id": "m8_d4", "width": 8, "rep_dim": 4},
+    {"id": "m8_d8", "width": 8, "rep_dim": 8}
+  ],
+  "reference_architecture": "m8_d2",
+  "width_sweep": ["m4_d2", "m8_d2", "m16_d2", "m32_d2", "m64_d2"],
+  "dimension_sweep": ["m8_d2", "m8_d4", "m8_d8"],
+  "steps": 2000,
+  "record_every": 10,
+  "analysis_steps": [0, 10, 25, 50, 100, 200, 500, 1000, 2000],
+  "loss_targets": [0.1, 0.05, 0.02],
+  "accuracy_targets": [0.95, 0.97],
+  "spectral_dampings": [0.01, 0.1, 1],
+  "benchmark": {"warmup": 10, "repeats": 100, "solvers": ["primal", "kernel"]}
+}
